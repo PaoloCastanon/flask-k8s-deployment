@@ -1,0 +1,35 @@
+# A HorizontalPodAutoscaler (HPA) automatically scales the number of Pod
+# replicas based on observed metrics (CPU, memory, or custom metrics).
+# It queries the metrics-server addon in minikube to get real-time usage data.
+#
+# How it works:
+#   desired replicas = ceil(current replicas * (current CPU% / target CPU%))
+#   Example: 2 pods at 90% CPU → ceil(2 * 90/50) = ceil(3.6) = 4 pods
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: flask-hpa
+  namespace: flask-app
+  labels:
+    app: flask-cicd-pipeline
+    environment: development
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flask-deployment
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # scale up when average CPU across all pods > 50%
+  behavior:
+    scaleDown:
+      # Wait 60s before scaling down to avoid flapping (scale up/down rapidly).
+      stabilizationWindowSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0   # scale up immediately when needed

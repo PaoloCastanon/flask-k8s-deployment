@@ -1,0 +1,28 @@
+# A Service gives a stable network identity to a set of Pods.
+# Pods are ephemeral — they get new IP addresses every time they restart.
+# A Service provides a single DNS name and IP that always routes to healthy Pods.
+#
+# NodePort type exposes the Service on a static port on every node's IP.
+# This lets you reach the app from outside the cluster at <node-ip>:<nodePort>.
+# In minikube: http://$(minikube ip):30080
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-service
+  namespace: flask-app
+  labels:
+    app: flask-cicd-pipeline
+    version: "1.0"
+    environment: development
+spec:
+  type: NodePort
+  # The selector matches Pods by their labels. The Service automatically
+  # load-balances traffic across all matching, healthy Pods.
+  selector:
+    app: flask-cicd-pipeline
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80          # port the Service listens on inside the cluster
+      targetPort: 5000  # port the container exposes
+      nodePort: 30080   # port exposed on the host node (range 30000-32767)

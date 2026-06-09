@@ -1,0 +1,87 @@
+# A Deployment manages a set of identical Pods (replicas). It ensures the
+# desired number of Pods is always running — if one crashes, it creates a new
+# one automatically. This is how Kubernetes achieves self-healing.
+#
+# A Pod is the smallest deployable unit in Kubernetes. It wraps one or more
+# containers that share the same network and storage. In most cases: 1 Pod = 1 container.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-deployment
+  namespace: flask-app
+  labels:
+    app: flask-cicd-pipeline
+    version: "1.0"
+    environment: development
+spec:
+  # Initial number of Pod replicas. The HPA will adjust this at runtime.
+  replicas: 2
+
+  # The selector tells the Deployment which Pods it owns.
+  # It must match the labels under spec.template.metadata.labels.
+  selector:
+    matchLabels:
+      app: flask-cicd-pipeline
+
+  # Rolling update strategy: Kubernetes replaces old Pods gradually,
+  # keeping the app available during updates (zero-downtime deploys).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1   # at most 1 Pod can be down during the update
+      maxSurge: 1         # at most 1 extra Pod can be created during the update
+
+  template:
+    metadata:
+      labels:
+        app: flask-cicd-pipeline
+        version: "1.0"
+        environment: development
+    spec:
+      containers:
+        - name: flask-app
+          image: paolocastanon/flask-cicd-pipeline:latest
+          # IfNotPresent: use the image if it's already in the node's cache.
+          # On minikube, load the image first with: minikube image load <image>
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+              name: http
+
+          # Inject all keys from the ConfigMap as environment variables.
+          envFrom:
+            - configMapRef:
+                name: flask-config
+
+          # Resource requests tell the scheduler how much CPU/memory this
+          # container needs to be placed on a node.
+          # Resource limits are the hard ceiling — the container is killed
+          # (OOMKilled) if it exceeds memory, or throttled if it exceeds CPU.
+          resources:
+            requests:
+              cpu: "100m"      # 100 millicores = 0.1 CPU core
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+
+          # livenessProbe: Kubernetes restarts the container if this check fails.
+          # Use it to detect deadlocks or infinite loops the app can't recover from.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15   # wait before first check (app startup time)
+            periodSeconds: 20          # check every 20s
+            failureThreshold: 3        # restart after 3 consecutive failures
+
+          # readinessProbe: Kubernetes removes the Pod from the Service's
+          # load balancer if this check fails. Traffic stops going to it until
+          # it recovers. Use it to signal "I'm not ready to serve requests yet".
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3

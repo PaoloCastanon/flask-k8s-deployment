@@ -1,0 +1,34 @@
+# An Ingress is an HTTP(S) router that sits in front of Services.
+# It lets you route traffic by hostname or URL path to different Services,
+# add TLS termination, and more — using a single external IP for multiple apps.
+#
+# The Ingress Controller (nginx, in minikube) is the actual software that
+# reads these rules and configures itself. The Ingress resource is just
+# the configuration declaration.
+#
+# To use flask.local, add this line to /etc/hosts:
+#   <minikube-ip>  flask.local
+# Get the IP with: minikube ip
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flask-ingress
+  namespace: flask-app
+  labels:
+    app: flask-cicd-pipeline
+    environment: development
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: flask.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: flask-service
+                port:
+                  number: 80

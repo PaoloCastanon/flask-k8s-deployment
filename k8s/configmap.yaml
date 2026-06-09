@@ -1,0 +1,17 @@
+# A ConfigMap stores non-sensitive configuration as key-value pairs.
+# It decouples configuration from the container image — the same image can
+# run with different settings in dev, staging, or production just by swapping
+# the ConfigMap, without rebuilding the image.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flask-config
+  namespace: flask-app
+  labels:
+    app: flask-cicd-pipeline
+    version: "1.0"
+    environment: development
+data:
+  FLASK_ENV: development
+  APP_PORT: "5000"
+  LOG_LEVEL: INFO

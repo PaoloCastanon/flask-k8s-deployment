@@ -1,0 +1,10 @@
+# A Namespace is a virtual cluster inside Kubernetes. It lets you isolate
+# resources (Pods, Services, etc.) so they don't collide with other workloads.
+# Think of it as a folder that groups everything belonging to this project.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: flask-app
+  labels:
+    app: flask-cicd-pipeline
+    environment: development
